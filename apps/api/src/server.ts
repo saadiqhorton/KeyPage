@@ -82,6 +82,15 @@ export async function buildServer(options: BuildServerOptions) {
   registerRawJsonBodyParser(app);
   app.addHook("preValidation", async (request) => rejectClientSecrets(request.body));
   app.addHook("onRequest", async (request, reply) => {
+    reply.header(
+      "Content-Security-Policy",
+      "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
+    );
+    reply.header("X-Frame-Options", "DENY");
+    if (request.protocol === "https") {
+      reply.header("Strict-Transport-Security", "max-age=31536000");
+    }
+
     const publicOrigin = options.publicOrigin ?? config.publicOrigin;
     if (!publicOrigin) return;
     // Container and host health checks are direct loopback GETs. They do not

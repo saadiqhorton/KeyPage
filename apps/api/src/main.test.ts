@@ -194,11 +194,21 @@ describe("bootstrapApp", () => {
     process.env.LOG_LEVEL = "silent";
     delete process.env.KEYPAGE_SESSION_IDLE_MINUTES;
 
-    const { app, db } = await bootstrapApp(loadConfig());
+    const { app, db } = await bootstrapApp({ ...loadConfig(), trustedProxies: ["127.0.0.1"] });
     try {
       const page = await app.inject({ method: "GET", url: "/" });
       assert.equal(page.statusCode, 200);
       assert.match(page.body, /booted/);
+      assert.match(page.headers["content-security-policy"] ?? "", /frame-ancestors 'none'/);
+      assert.equal(page.headers["x-frame-options"], "DENY");
+      assert.equal(page.headers["strict-transport-security"], undefined);
+
+      const headers = { "x-forwarded-proto": "https" };
+      const https = await app.inject({ url: "/", headers, remoteAddress: "127.0.0.1" });
+      assert.equal(https.headers["strict-transport-security"], "max-age=31536000");
+
+      const untrusted = await app.inject({ url: "/", headers, remoteAddress: "192.0.2.1" });
+      assert.equal(untrusted.headers["strict-transport-security"], undefined);
     } finally {
       await app.close();
       closeDatabase(db);

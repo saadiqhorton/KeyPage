@@ -48,6 +48,8 @@ Do **not** publish port `:9090` to the open internet. KeyPage does not terminate
 
 ## Quick start (Docker)
 
+For a public server, follow the [VPS setup guide](docs/vps.md) to set up HTTPS and keep port 9090 private.
+
 One-shot install (clones the small deployment files into `~/keypage`, downloads the prebuilt image, and starts):
 
 ```bash
@@ -200,6 +202,7 @@ Copy `.env.example` to `.env` and adjust as needed. Compose loads `.env` when pr
 |----------|---------|-------------|
 | `PORT` | `9090` (`DEFAULT_LISTEN_PORT`) | HTTP listen port |
 | `HOST` | `0.0.0.0` (`DEFAULT_LISTEN_HOST`) | Bind address |
+| `KEYPAGE_BIND` | Docker's default bind address | Docker Compose host address for port 9090. Use `127.0.0.1` with a reverse proxy on the VPS |
 | `KEYPAGE_DATA_DIR` | `./data` (local); `/app/data` (Docker image) | Persistent data directory (SQLite, etc.) |
 | `KEYPAGE_WEB_DIR` | `apps/web/dist` (relative to API package); `/app/apps/web/dist` (Docker image) | Path to the built web UI served as static files |
 | `LOG_LEVEL` | `info` | Fastify log level |
