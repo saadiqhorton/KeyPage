@@ -6,7 +6,8 @@ services:
     container_name: keypage
     ports:
       # Keep in sync with DEFAULT_LISTEN_PORT in packages/shared/src/app.ts
-      - "9090:9090"
+      # Leave the bind address empty to publish on all interfaces.
+      - "${KEYPAGE_BIND_ADDRESS:-}:9090:9090"
     volumes:
       - ./data:/app/data
     restart: unless-stopped

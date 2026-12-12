@@ -48,6 +48,7 @@ describe("app constants", () => {
   it("keeps packaging listen-port defaults aligned with DEFAULT_LISTEN_PORT", () => {
     const envExample = fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8");
     assert.match(envExample, new RegExp(`^PORT=${DEFAULT_LISTEN_PORT}$`, "m"));
+    assert.doesNotMatch(envExample, /^\s*KEYPAGE_BIND_ADDRESS=/m);
 
     const compose = fs.readFileSync(
       path.join(repoRoot, "docker-compose.yml"),
@@ -55,7 +56,9 @@ describe("app constants", () => {
     );
     assert.match(
       compose,
-      new RegExp(`["']${DEFAULT_LISTEN_PORT}:${DEFAULT_LISTEN_PORT}["']`),
+      new RegExp(
+        `["']\\$\\{KEYPAGE_BIND_ADDRESS:-\\}:${DEFAULT_LISTEN_PORT}:${DEFAULT_LISTEN_PORT}["']`,
+      ),
     );
 
     const dockerfile = fs.readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
