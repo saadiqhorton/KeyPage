@@ -42,6 +42,21 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Prepare .env from example
         run: cp .env.example .env
+      - name: Assert KEYPAGE_BIND renders a loopback host_ip
+        run: |
+          set -euo pipefail
+          # The bind variable only exists in the Compose port mapping, so nothing
+          # else in this job would notice if it regressed and republished 9090 on
+          # every interface. Compose interpolation needs no daemon, so this runs
+          # before the image build.
+          compose=(docker compose -f docker-compose.yml -f docker-compose.build.yml)
+          unbound="$("${compose[@]}" config)"
+          bound="$(KEYPAGE_BIND=127.0.0.1 "${compose[@]}" config)"
+          if grep -q 'host_ip:' <<<"$unbound"; then
+            echo "unset KEYPAGE_BIND must not pin a host_ip" >&2
+            exit 1
+          fi
+          grep -q 'host_ip: 127.0.0.1' <<<"$bound"
       - name: Build and start stack
         env:
           DOCKER_BUILDKIT: "0"
