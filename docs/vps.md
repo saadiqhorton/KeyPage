@@ -1,12 +1,14 @@
 # Install KeyPage on a VPS
 
-Run these commands over SSH on a Linux VPS. Replace `keys.example.com` with your own hostname throughout.
+Run these commands over SSH on any Linux VPS. Replace `keypage.example.com` with your own hostname throughout. A hostname your provider assigns to the server also works, as long as it resolves to the server.
+
+KeyPage speaks plain HTTP on port 9090 and refuses first-time setup unless the browser reached it over HTTPS. So the plan is: keep 9090 reachable only from the server itself, and put an HTTPS front end (Caddy, or Tailscale Serve for private use) in front of it.
 
 ## 1. Prepare the VPS
 
 1. Install Git, curl, Docker Engine 28 or newer, and the Docker Compose plugin. Follow the Docker Engine instructions for your Linux distribution. [Docker installation guide](https://docs.docker.com/engine/install/)
 2. Check that `docker info` and `docker compose version` work from your SSH account.
-3. In your VPS provider's firewall, keep SSH open and allow TCP ports 80 and 443. Block inbound port 9090 for IPv4 and IPv6. Docker can bypass UFW rules for published ports.
+3. In your provider's firewall (and `ufw`, if you use it), keep SSH open and allow TCP ports 80 and 443. Do not open 9090. **Docker bypasses `ufw` and `firewalld` rules for ports it publishes**, so a firewall rule alone is not enough. Step 2 binds 9090 to the server itself, which is the real protection.
 4. Point your hostname's DNS A record at the VPS public IPv4 address. If you publish an AAAA record, point it at the VPS public IPv6 address.
 
 ## 2. Install KeyPage on loopback
@@ -55,45 +57,59 @@ volumes:
   caddy_config:
 EOF
 cat > Caddyfile <<'EOF'
-keys.example.com {
+keypage.example.com {
     reverse_proxy 127.0.0.1:9090
 }
 EOF
 docker compose up -d
 ```
 
-For a host proxy that connects through the published loopback port, KeyPage sees the Docker bridge gateway as the peer. Use the gateway for your container.
+### Tell KeyPage which proxy to trust
+
+KeyPage only believes the proxy's `X-Forwarded-Proto: https` header when the connection comes from an address listed in `KEYPAGE_TRUSTED_PROXIES`. Without that, setup is refused as "HTTPS required".
+
+Which address does KeyPage see? Caddy above uses host networking, but KeyPage itself does not: it stays on Docker's bridge network. Caddy (or Tailscale Serve, or a Caddy installed directly on the host) connects to `127.0.0.1:9090`, which is Docker's published port, and Docker forwards that connection into the container from the bridge **gateway** address, not from loopback. (The repo's own health-check notes in `scripts/lib/health-probe.sh` describe the same thing.) So trust the gateway, as one single address:
 
 ```bash
 cd ~/keypage
 docker inspect --format '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}' keypage
 ```
 
-Add these lines to `~/keypage/.env`. Replace `172.18.0.1` with the gateway you just printed.
+Add these lines to `~/keypage/.env`. Replace `172.18.0.1` with the gateway you just printed. Never trust a whole range such as `172.16.0.0/12`.
 
 ```dotenv
-KEYPAGE_PUBLIC_ORIGIN=https://keys.example.com
+KEYPAGE_PUBLIC_ORIGIN=https://keypage.example.com
 KEYPAGE_TRUSTED_PROXIES=172.18.0.1
 ```
+
+Loopback (`127.0.0.1`) only applies if KeyPage itself runs with host networking, which this guide does not use. A proxy running in a container on the same Docker network as KeyPage would be seen at that container's address instead.
 
 Apply the settings and check HTTPS.
 
 ```bash
 docker compose up -d keypage
-curl --fail https://keys.example.com/api/health
+curl --fail https://keypage.example.com/api/health
 ```
 
-Look for `"status":"ok"`. If you get a certificate error with Caddy, check DNS and firewall rules, then run `docker compose -f ~/keypage-proxy/compose.yaml logs caddy`. If KeyPage returns 421, check the origin and current gateway.
-
-KeyPage keeps `.env` during updates and rollbacks. Use versions that support `KEYPAGE_BIND` because older Compose files can publish 9090 on every interface. Keep the provider firewall rule in place and check the binding after each update or rollback. If Docker recreates the bridge with a different gateway, update `KEYPAGE_TRUSTED_PROXIES` and recreate the KeyPage container.
+Look for `"status":"ok"`.
 
 ## 4. Claim your vault
 
-From `~/keypage`, run `docker compose exec -T keypage cat /app/data/setup-token`. Visit `https://keys.example.com` in your browser. Enter the setup token and choose a master password. Save the downloaded recovery codes offline.
+From `~/keypage`, run `docker compose exec -T keypage cat /app/data/setup-token`. Visit `https://keypage.example.com` in your browser. Enter the setup token and choose a master password. Save the downloaded recovery codes offline.
 
 The token expires after 15 minutes. If it has expired, run `docker compose restart keypage` and read the new token.
 
-## 5. Back up the data off the VPS
+## 5. Check that port 9090 is closed
+
+From a different computer (not the VPS), use the server's public IP. If the server has IPv6, check that address too, with the IPv6 address in square brackets.
+
+```bash
+curl --max-time 5 http://<server-ip>:9090/api/health
+```
+
+You should get a connection error or a timeout. Any HTTP response means 9090 is still reachable: recheck `KEYPAGE_BIND` and run `docker compose up -d`. Repeat this check after every update or rollback.
+
+## 6. Back up the data off the VPS
 
 From `~/keypage`, run `bash scripts/backup.sh ~/keypage-backups`. It briefly stops KeyPage to make a consistent archive of `./data`. Copy the archive and its SHA-256 checksum file to encrypted storage outside the VPS. In the copied files' directory, verify the archive. Replace `<timestamp>` with the suffix printed by the script.
 
@@ -107,4 +123,21 @@ Keep a private copy of `.env` with your backup so you can restore the VPS settin
 
 Five failed login attempts trigger a five-minute lockout for the whole vault by default. Anyone who can reach public KeyPage can trigger it. For private access, use Tailscale Serve in place of the public proxy and keep the public web ports closed.
 
-Keep the loopback binding from step 2. Install and connect Tailscale on the VPS and your devices. Run `sudo tailscale serve --bg 9090` on the VPS. Use the HTTPS URL it prints as `KEYPAGE_PUBLIC_ORIGIN` and set `KEYPAGE_TRUSTED_PROXIES` to the gateway as in step 3. Apply the settings and claim the vault over that HTTPS URL from a device on your Tailscale network. [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
+1. Keep the loopback binding from step 2. Install Tailscale on the VPS and your devices. [Tailscale install](https://tailscale.com/docs/install)
+2. In the Tailscale admin console, turn on MagicDNS and HTTPS certificates. [Tailscale HTTPS setup](https://tailscale.com/docs/how-to/set-up-https-certificates)
+3. On the VPS, run `sudo tailscale serve --bg 9090`, then `tailscale serve status` to see the HTTPS URL. [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
+4. Set that URL as `KEYPAGE_PUBLIC_ORIGIN` and set `KEYPAGE_TRUSTED_PROXIES` to the gateway, as in step 3. Run `docker compose up -d keypage`.
+5. Claim the vault over that HTTPS URL from a device on your tailnet.
+
+Caveat: Tailscale's docs don't say whether Serve sends the `X-Forwarded-Proto` header KeyPage relies on, so this path is untested. If setup still says HTTPS is required with the gateway and origin both correct, use Caddy instead.
+
+## Troubleshooting
+
+- **421 Misdirected Request.** The address in the browser doesn't match `KEYPAGE_PUBLIC_ORIGIN` (scheme and host must match exactly, no path or trailing slash), or the proxy isn't passing the original Host. Open the exact HTTPS address you configured.
+- **Setup says HTTPS is required.** `KEYPAGE_TRUSTED_PROXIES` doesn't contain the address KeyPage sees, or the proxy isn't sending `X-Forwarded-Proto: https`. Re-run the gateway command from step 3. KeyPage's emergency HTTP override (`KEYPAGE_ALLOW_INSECURE_LOCAL_SETUP`) needs a true loopback connection and doesn't work through Docker's published port.
+- **Certificate error from Caddy.** Check DNS and that ports 80 and 443 are open, then run `docker compose -f ~/keypage-proxy/compose.yaml logs caddy`.
+- **It worked, then stopped.** If Docker recreated the bridge network, the gateway may have changed. Rerun the gateway command, update `KEYPAGE_TRUSTED_PROXIES`, and run `docker compose up -d keypage`.
+
+## Updates
+
+KeyPage keeps `.env` during updates and rollbacks. Use versions that support `KEYPAGE_BIND`, because older Compose files publish 9090 on every interface. Keep the provider firewall rule in place and repeat step 5 after each update or rollback.

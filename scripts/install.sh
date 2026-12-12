@@ -383,9 +383,9 @@ say "Install:  ${KEYPAGE_DIR}"
 say "Data:     ${KEYPAGE_DIR}/data"
 printf '\n'
 note "First visit: paste the setup token, create a Master Password (12+ chars), and save the recovery-codes download offline."
-warn "First-boot setup over plain LAN HTTP exposes the setup POST body (including the setup token)."
-note "Prefer Cloudflare Tunnel or a TLS reverse proxy before claiming the vault."
-note "To reject cleartext claims: KEYPAGE_REQUIRE_HTTPS_SETUP=true (plus KEYPAGE_TRUST_PROXY=true behind a Tunnel/proxy)."
+warn "KeyPage refuses first-time setup over plain HTTP by default."
+note "Use an HTTPS address in front of KeyPage. Steps: ${KEYPAGE_DIR}/docs/vps.md (VPS) or the README section on Homelab / LAN first-time setup."
+note "Set KEYPAGE_PUBLIC_ORIGIN to your HTTPS address and KEYPAGE_TRUSTED_PROXIES to the proxy address KeyPage sees (docs/vps.md shows how to find it)."
 note "Later updates: cd ${KEYPAGE_DIR} && bash scripts/update.sh"
 note "Later: cd ${KEYPAGE_DIR} && docker compose logs -f keypage"
 printf '\n'
