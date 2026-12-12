@@ -201,6 +201,8 @@ describe("bootstrapApp", () => {
       assert.match(page.body, /booted/);
       assert.match(page.headers["content-security-policy"] ?? "", /frame-ancestors 'none'/);
       assert.equal(page.headers["x-frame-options"], "DENY");
+      assert.equal(page.headers["x-content-type-options"], "nosniff");
+      assert.equal(page.headers["referrer-policy"], "no-referrer");
       assert.equal(page.headers["strict-transport-security"], undefined);
 
       const headers = { "x-forwarded-proto": "https" };

@@ -82,11 +82,18 @@ export async function buildServer(options: BuildServerOptions) {
   registerRawJsonBodyParser(app);
   app.addHook("preValidation", async (request) => rejectClientSecrets(request.body));
   app.addHook("onRequest", async (request, reply) => {
+    // 'wasm-unsafe-eval' is required by hash-wasm's Argon2id KDF. Without it the
+    // browser blocks WebAssembly compilation, probeArgon2Wasm() fails, and new
+    // vaults silently fall back to PBKDF2-SHA256, a materially weaker KDF.
     reply.header(
       "Content-Security-Policy",
       "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data:; font-src 'self' data:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'",
     );
+    // frame-ancestors above covers current browsers; X-Frame-Options keeps older ones.
     reply.header("X-Frame-Options", "DENY");
+    reply.header("X-Content-Type-Options", "nosniff");
+    // Vault URLs carry no secrets, but a referrer still leaks hostnames and paths.
+    reply.header("Referrer-Policy", "no-referrer");
     if (request.protocol === "https") {
       reply.header("Strict-Transport-Security", "max-age=31536000");
     }
