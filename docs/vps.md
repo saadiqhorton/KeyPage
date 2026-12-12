@@ -129,7 +129,7 @@ Five failed login attempts trigger a five-minute lockout for the whole vault by 
 4. Set that URL as `KEYPAGE_PUBLIC_ORIGIN` and set `KEYPAGE_TRUSTED_PROXIES` to the gateway, as in step 3. Run `docker compose up -d keypage`.
 5. Claim the vault over that HTTPS URL from a device on your tailnet.
 
-Caveat: Tailscale's docs don't say whether Serve sends the `X-Forwarded-Proto` header KeyPage relies on, so this path is untested. If setup still says HTTPS is required with the gateway and origin both correct, use Caddy instead.
+Caveat: Serve sets `X-Forwarded-Proto: https` and `X-Forwarded-For` itself (Tailscale added this in mid-2023), and discards any `Forwarded` or `X-Forwarded-*` headers the client sent, so a proxy added in front cannot be spoofed by the browser. It reaches `127.0.0.1:9090`, so the trusted-proxy address is still Docker's bridge gateway from step 3. This path has not been run end to end here; if setup still says HTTPS is required with the gateway and origin both correct, use Caddy instead.
 
 ## Troubleshooting
 
@@ -141,3 +141,5 @@ Caveat: Tailscale's docs don't say whether Serve sends the `X-Forwarded-Proto` h
 ## Updates
 
 KeyPage keeps `.env` during updates and rollbacks. Use versions that support `KEYPAGE_BIND`, because older Compose files publish 9090 on every interface. Keep the provider firewall rule in place and repeat step 5 after each update or rollback.
+
+From `~/keypage`, run `bash scripts/update.sh` to fetch the newest release tag and restart on it; `bash scripts/rollback.sh` returns to the previous image. Both verify health before reporting success, and neither replaces `./data` or `.env`. See [Updates](../README.md#updates) for what the updater does and when it refuses to touch a running install.
