@@ -53,10 +53,8 @@ describe("app constants", () => {
       path.join(repoRoot, "docker-compose.yml"),
       "utf8",
     );
-    assert.match(
-      compose,
-      new RegExp(`["']${DEFAULT_LISTEN_PORT}:${DEFAULT_LISTEN_PORT}["']`),
-    );
+    const bind = "${KEYPAGE_BIND:-}";
+    assert.ok(compose.includes(`"${bind}:${DEFAULT_LISTEN_PORT}:${DEFAULT_LISTEN_PORT}"`));
 
     const dockerfile = fs.readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
     assert.match(dockerfile, new RegExp(`\\bPORT=${DEFAULT_LISTEN_PORT}\\b`));

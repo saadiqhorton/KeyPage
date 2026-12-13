@@ -44,12 +44,12 @@ Open source project — each deployment is single-user, but the code is public f
 - Key version pinning: every client-authored Key Entry write declares the vault key version its ciphertext was produced under, and the server rejects a mismatch with `key_version_mismatch` (409). Session cookies are shared across browser tabs while the encryption key is per-tab, so revoking sessions on rotation cannot by itself stop a tab that missed a Master Password change or recovery reset from storing ciphertext under a key version that can never decrypt it. Recovery-code regeneration is pinned the same way, because its envelopes wrap the master key
 - Key Entry write proofs: create, import, update, and delete require a short-lived single-use challenge proof made with the browser-only auth key. The proof is bound to the challenge, HTTP method, API path, and SHA-256 digest of the effective JSON body, so a session cookie alone cannot mutate ciphertext and captured proofs cannot be replayed or moved to another payload. The auth proof key is retained only in the in-memory session-key store and cleared with the encryption key; read and reveal/copy activity paths remain session-only because they do not replace or destroy ciphertext
 - Keys decrypted on-demand in the browser for viewing/copying
-- Prefer HTTPS when exposed beyond LAN (Cloudflare Tunnel covers this)
+- First-time setup off the server requires an HTTPS front end by default. Keep port `9090` off the public internet. See [Run KeyPage on a VPS](docs/vps.md).
 - Clipboard auto-clear after configurable timeout (default 30s)
 - Clipboard copy requires a secure context (HTTPS or localhost); on LAN HTTP, Copy fails closed and never places plaintext in the DOM for clipboard
 - Password recovery via multiple alphanumeric codes (8-10 codes, any one can be used)
 - Login rate limiting: after N failed attempts (e.g. 5), lock login for a few minutes
-- First-boot claim: `POST /setup` requires a server-minted setup token, written to `<dataDir>/setup-token` (`0600`) on the first boot of an unclaimed vault. The plaintext token is not printed to stdout or container logs; operators read the file on the host (or via `docker compose exec`). Because the default bind is `0.0.0.0` and Cloudflare Tunnel arrives over loopback, no network-position gate can distinguish the owner; possession of the token is proof of host access. The token is deleted on successful setup (SAA-174, SAA-217). The setup `POST` body still rides the same connection: plain LAN HTTP exposes that body to observers. Docs warn operators to prefer Cloudflare Tunnel or a TLS reverse proxy before claiming. `KEYPAGE_REQUIRE_HTTPS_SETUP` defaults to `true`: setup is rejected unless Fastify sees HTTPS (`request.protocol === "https"`, which honors `X-Forwarded-Proto` only from peers in the `KEYPAGE_TRUSTED_PROXIES` IP/CIDR allowlist). `KEYPAGE_ALLOW_INSECURE_LOCAL_SETUP=true` permits one cleartext recovery claim from a client whose TCP socket is directly loopback; proxy-derived identities never satisfy it. There is no setup-token probe endpoint.
+- First-boot claim requires a server-minted token. KeyPage writes it to `<dataDir>/setup-token` (`0600`) and deletes it after successful setup. Operators read the file on the host or with `docker compose exec`. KeyPage keeps the plaintext token out of stdout and container logs. There is no setup-token probe endpoint (SAA-174, SAA-217). With the default `KEYPAGE_REQUIRE_HTTPS_SETUP=true`, Fastify must see HTTPS for `POST /setup`. It honors `X-Forwarded-Proto` only from peers in `KEYPAGE_TRUSTED_PROXIES`. The emergency HTTP override, `KEYPAGE_ALLOW_INSECURE_LOCAL_SETUP=true`, requires a direct loopback TCP peer. A request to Docker's published port can appear to come from the bridge gateway, even from the server itself.
 
 ## Encryption Boundary
 - Encryption happens in the browser, not on the server
@@ -126,15 +126,15 @@ Implemented on the Settings page:
 - **Fonts:** Self-hosted via fontsource (no CDN)
 - **Backend:** Node.js + Fastify (TypeScript)
 - **Database:** SQLite file on a Docker volume mount at `./data` (driver choice deferred to later tickets)
-- **Deployment:** Docker (single container); remote access via Cloudflare Tunnel
+- **Deployment:** Docker (single container) with a separate HTTPS front end for remote access
 
 ## Deployment & Access
-- Docker single container; bind-mount `./data` for SQLite and persistent state
+- Docker runs one container and bind-mounts `./data` for SQLite and persistent state.
 - Listens on port **9090** (`PORT` env var; TypeScript default is `DEFAULT_LISTEN_PORT`)
-- Local LAN: plain HTTP to `http://localhost:9090` or `http://<LAN-IP>:9090`
-- Remote access: Cloudflare Tunnel (user's existing pattern) — Tunnel terminates HTTPS at Cloudflare's edge
-- **KeyPage does not terminate TLS** — no in-app certificate management
-- Reverse proxy optional; not required for v1
+- Docker publishes port `9090` on all interfaces by default. Set `KEYPAGE_BIND=127.0.0.1` in `.env` for a proxy on the server.
+- Existing-vault LAN login supports HTTP when the published port is reachable and the configured public origin permits the request.
+- Use an HTTPS reverse proxy such as Caddy, Tailscale Serve, or Cloudflare Tunnel for remote access. See [Run KeyPage on a VPS](docs/vps.md).
+- KeyPage serves HTTP. The HTTPS front end handles TLS and certificates, and is required by default for first-time setup off the server.
 
 ## Verification Preference
 For v1, prefer manual verification (run the app, click through flows) over large automated test suites. Add a small automated check only when a pure-function unit test is clearly cheaper than repeating the same manual step (e.g. a crypto helper with fixed vectors).

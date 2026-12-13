@@ -44,9 +44,11 @@ The one-shot / Docker path needs **Git** and **Docker** (Compose v2) on the host
 
 Practical floor (not a hard guarantee): about **1 vCPU** and **~1 GB RAM** free for a comfortable VM (512 MB–1 GB for the container; 256 MB is too tight), plus a few hundred MB of disk for the image and `./data`.
 
-Do **not** publish port `:9090` to the open internet. KeyPage does not terminate TLS. For remote access use a Tunnel or reverse proxy (HTTPS). First-boot setup over plain LAN HTTP exposes the setup POST body — see [First run](#first-run).
+Keep port `9090` off the public internet. KeyPage needs an HTTPS front end for first-time setup. For remote access, see [Run KeyPage on a VPS](docs/vps.md).
 
 ## Quick start (Docker)
+
+For a public server, follow the [VPS setup guide](docs/vps.md) to set up HTTPS and keep port 9090 private.
 
 One-shot install (clones the small deployment files into `~/keypage`, downloads the prebuilt image, and starts):
 
@@ -76,7 +78,7 @@ Open [http://localhost:9090](http://localhost:9090) on the host, or `http://<LAN
 | Piece | Detail |
 |-------|--------|
 | Image | Pulls the tested public `ghcr.io/saadiqhorton/keypage` image and pins the running install to its immutable digest |
-| Port | Maps host `9090` → container `9090` (same as `DEFAULT_LISTEN_PORT`) |
+| Port | Publishes port `9090` on all host interfaces by default (same as `DEFAULT_LISTEN_PORT`). Restrict it with `KEYPAGE_BIND` |
 | Data | Bind-mounts `./data` → `/app/data` (SQLite and runtime state) |
 | Restart | `unless-stopped` |
 | Config | Optional `.env` at the repo root (see [Environment variables](#environment-variables)); compose loads it when present |
@@ -99,8 +101,8 @@ The image includes a Docker `HEALTHCHECK` that hits `/api/health` on `$PORT` ins
    - One-line installer: `cat ~/keypage/data/setup-token`
    - Repo checkout / `docker compose` from the clone: `cat ./data/setup-token`
    - In-container (always the image path): `docker compose exec keypage cat /app/data/setup-token`
-   The server binds `0.0.0.0` so anyone on your LAN or holding a Cloudflare Tunnel URL can reach the setup screen; the token is what stops them claiming your vault.
-   **Transport:** setup is HTTPS-first and tokens expire after 15 minutes. Configure `KEYPAGE_PUBLIC_ORIGIN` plus a narrow `KEYPAGE_TRUSTED_PROXIES` IP/CIDR allowlist when TLS terminates at a proxy. Forwarded headers from other peers are ignored. Emergency local recovery requires the explicit `KEYPAGE_ALLOW_INSECURE_LOCAL_SETUP=true` override and accepts only a direct loopback client; turn it off after the claim.
+   Anyone who can reach KeyPage can open the setup screen. The token protects the vault claim and expires after 15 minutes.
+   Use HTTPS for setup. Set `KEYPAGE_PUBLIC_ORIGIN` and a narrow `KEYPAGE_TRUSTED_PROXIES` allowlist when HTTPS ends at a proxy.
 2. **Setup** — Open the app. If the vault is new, you are redirected to `/setup`. Paste the setup token and choose a Master Password (minimum 12 characters). KeyPage derives your encryption key in the browser and sends only a login verifier to the server.
 3. **Recovery codes** — After setup, 10 one-time recovery codes are shown and a `keypage-recovery-codes-*.txt` file downloads automatically. Save this file offline before continuing. Any single unused code can reset your Master Password later.
 4. **Unlock** — After a page reload (or when the vault locks from inactivity), enter your Master Password on `/unlock` to decrypt keys in the browser. A valid session cookie alone does not unlock the vault - the encryption key lives only in memory until you log in again.
@@ -116,6 +118,16 @@ docker compose down && rm -f data/keypage.db* data/setup-token
 For local development without Docker, delete `data/keypage.db`, `data/keypage.db-wal`, `data/keypage.db-shm`, and `data/setup-token` instead.
 
 **Lost the setup token?** Stop the app, delete `data/setup-token`, and start it again — a new token is minted into that file. Only possible with host access, which is the point.
+
+### Homelab / LAN first-time setup
+
+KeyPage refuses first-time setup at `http://<LAN-IP>:9090` by default. The emergency override, `KEYPAGE_ALLOW_INSECURE_LOCAL_SETUP=true`, works only when KeyPage sees a direct loopback connection. It is unreliable with Docker because even a request from the server to its own published port can appear to come from the Docker bridge gateway.
+
+Use an HTTPS address for setup. Tailscale Serve, Caddy with a local domain and a certificate your browser trusts, and Cloudflare Tunnel are options. Set `KEYPAGE_PUBLIC_ORIGIN` to the HTTPS address and `KEYPAGE_TRUSTED_PROXIES` to the proxy peer that KeyPage sees. See [Run KeyPage on a VPS](docs/vps.md) for the Docker gateway lookup and proxy configuration.
+
+**Trusted home network shortcut.** If you only use KeyPage on a home network you trust and don't want to set up HTTPS, you can add `KEYPAGE_REQUIRE_HTTPS_SETUP=false` to `.env`, run `docker compose up -d`, finish setup, then remove the line (or set it back to `true`) and run `docker compose up -d` again. While it is off, the setup token and your login verifier travel unencrypted, so anyone watching that network could see them. Never do this over the internet. Confirm the line is gone before you walk away: `grep KEYPAGE_REQUIRE_HTTPS_SETUP .env` should print only the `KEYPAGE_REQUIRE_HTTPS_SETUP=true` line.
+
+After setup, existing-vault login works over LAN HTTP if the port is reachable on the LAN and `KEYPAGE_PUBLIC_ORIGIN` is unset or matches that LAN address. If you keep the HTTPS origin configured, keep using that address. Clipboard copy requires HTTPS or localhost.
 
 ## Data persistence and the `./data` volume
 
@@ -194,12 +206,13 @@ If a reverse proxy rewrites `Host` or terminates TLS, set `KEYPAGE_PUBLIC_ORIGIN
 
 ## Environment variables
 
-Copy `.env.example` to `.env` and adjust as needed. Compose loads `.env` when present (`required: false`).
+Copy `.env.example` to `.env` and adjust as needed. Compose loads `.env` when present (`required: false`). See [Run KeyPage on a VPS](docs/vps.md) for the bind address and HTTPS proxy settings.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `9090` (`DEFAULT_LISTEN_PORT`) | HTTP listen port |
 | `HOST` | `0.0.0.0` (`DEFAULT_LISTEN_HOST`) | Bind address |
+| `KEYPAGE_BIND` | Docker's default bind address | Docker Compose host address for port 9090. Use `127.0.0.1` with a reverse proxy on the VPS |
 | `KEYPAGE_DATA_DIR` | `./data` (local); `/app/data` (Docker image) | Persistent data directory (SQLite, etc.) |
 | `KEYPAGE_WEB_DIR` | `apps/web/dist` (relative to API package); `/app/apps/web/dist` (Docker image) | Path to the built web UI served as static files |
 | `LOG_LEVEL` | `info` | Fastify log level |
