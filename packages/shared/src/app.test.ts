@@ -46,63 +46,33 @@ describe("app constants", () => {
   });
 
   it("keeps packaging listen-port defaults aligned with DEFAULT_LISTEN_PORT", () => {
-    const envExample = fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8");
-    assert.match(envExample, new RegExp(`^PORT=${DEFAULT_LISTEN_PORT}$`, "m"));
-
-    const compose = fs.readFileSync(
-      path.join(repoRoot, "docker-compose.yml"),
-      "utf8",
-    );
-    const bind = "${KEYPAGE_BIND:-}";
-    assert.ok(compose.includes(`"${bind}:${DEFAULT_LISTEN_PORT}:${DEFAULT_LISTEN_PORT}"`));
-
-    const dockerfile = fs.readFileSync(path.join(repoRoot, "Dockerfile"), "utf8");
-    assert.match(dockerfile, new RegExp(`\\bPORT=${DEFAULT_LISTEN_PORT}\\b`));
-    assert.match(
-      dockerfile,
-      new RegExp(`\\bHOST=${DEFAULT_LISTEN_HOST.replaceAll(".", "\\.")}\\b`),
-    );
-    assert.match(dockerfile, /EXPOSE \$\{PORT\}/);
-
-    const install = fs.readFileSync(
-      path.join(repoRoot, "scripts/install.sh"),
-      "utf8",
-    );
-    assert.match(
-      install,
-      new RegExp(`^DEFAULT_LISTEN_PORT=${DEFAULT_LISTEN_PORT}$`, "m"),
-    );
-
-    const smoke = fs.readFileSync(
-      path.join(repoRoot, "scripts/ci-docker-smoke.sh"),
-      "utf8",
-    );
-    assert.match(
-      smoke,
-      new RegExp(`^DEFAULT_LISTEN_PORT=${DEFAULT_LISTEN_PORT}$`, "m"),
-    );
-    assert.match(smoke, new RegExp(`^HEALTH_STATUS_OK=${HEALTH_STATUS_OK}$`, "m"));
-
-    const update = fs.readFileSync(
-      path.join(repoRoot, "scripts/update.sh"),
-      "utf8",
-    );
-    assert.match(
-      update,
-      new RegExp(`^DEFAULT_LISTEN_PORT=${DEFAULT_LISTEN_PORT}$`, "m"),
-    );
-
-    // The shared health probe carries the same port as a fallback literal:
-    // update.sh runs under `curl | bash`, and rollback.sh may source it before
-    // the checkout declares one. Pin it here so the "one source of truth"
-    // claim cannot quietly become a fifth copy that drifts.
-    const healthProbe = fs.readFileSync(
-      path.join(repoRoot, "scripts/lib/health-probe.sh"),
-      "utf8",
-    );
-    assert.match(
-      healthProbe,
-      new RegExp(`\\bDEFAULT_LISTEN_PORT:-${DEFAULT_LISTEN_PORT}\\b`),
-    );
+    const port = DEFAULT_LISTEN_PORT;
+    const host = DEFAULT_LISTEN_HOST.replaceAll(".", "\\.");
+    const bind = "$" + "{KEYPAGE_BIND:-}";
+    const read = (file: string) => fs.readFileSync(path.join(repoRoot, file), "utf8");
+    const line = (text: string) => new RegExp("^" + text + "$", "m");
+    // Each entry fails with the file to edit; DEFAULT_LISTEN_PORT in
+    // packages/shared/src/app.ts is the source of truth.
+    const sites: Array<[file: string, present: (source: string) => boolean, expected: string]> = [
+      [".env.example", (src) => line("PORT=" + port).test(src), "PORT=" + port],
+      ["docker-compose.yml", (src) => src.includes('"' + bind + ":" + port + ":" + port + '"'), '"' + bind + ":" + port + ":" + port + '"'],
+      ["Dockerfile", (src) => new RegExp("\\bPORT=" + port + "\\b").test(src), "ENV PORT=" + port],
+      ["Dockerfile", (src) => new RegExp("\\bHOST=" + host + "\\b").test(src), "ENV HOST=" + DEFAULT_LISTEN_HOST],
+      ["Dockerfile", (src) => src.includes("EXPOSE $" + "{PORT}"), "EXPOSE $" + "{PORT}"],
+      ["scripts/install.sh", (src) => line("DEFAULT_LISTEN_PORT=" + port).test(src), "DEFAULT_LISTEN_PORT=" + port],
+      ["scripts/update.sh", (src) => line("DEFAULT_LISTEN_PORT=" + port).test(src), "DEFAULT_LISTEN_PORT=" + port],
+      ["scripts/ci-docker-smoke.sh", (src) => line("DEFAULT_LISTEN_PORT=" + port).test(src), "DEFAULT_LISTEN_PORT=" + port],
+      ["scripts/ci-docker-smoke.sh", (src) => line("HEALTH_STATUS_OK=" + HEALTH_STATUS_OK).test(src), "HEALTH_STATUS_OK=" + HEALTH_STATUS_OK],
+      // update.sh runs under curl | bash and rollback.sh may source the probe
+      // before the checkout declares a port, so the probe keeps a fallback literal.
+      ["scripts/lib/health-probe.sh", (src) => new RegExp("\\bDEFAULT_LISTEN_PORT:-" + port + "\\b").test(src), "DEFAULT_LISTEN_PORT:-" + port],
+    ];
+    const problems = sites
+      .filter(([file, present]) => !present(read(file)))
+      .map(
+        ([file, , expected]) =>
+          file + " must contain " + expected + " to match packages/shared (DEFAULT_LISTEN_PORT, DEFAULT_LISTEN_HOST, HEALTH_STATUS_OK). Edit " + file + ", or change the constant and every site listed in this test together.",
+      );
+    assert.deepEqual(problems, [], problems.join("\n"));
   });
 });

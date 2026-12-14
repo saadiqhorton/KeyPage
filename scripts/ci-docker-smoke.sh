@@ -9,7 +9,6 @@
 #   - GET / is not HTML (setup UI / SPA)
 set -euo pipefail
 
-# Keep in sync with DEFAULT_LISTEN_PORT / HEALTH_STATUS_OK in packages/shared
 DEFAULT_LISTEN_PORT=9090
 HEALTH_STATUS_OK=ok
 APP_URL="${APP_URL:-http://127.0.0.1:${DEFAULT_LISTEN_PORT}}"
