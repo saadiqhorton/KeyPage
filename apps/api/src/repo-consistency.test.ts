@@ -196,7 +196,7 @@ describe("repo consistency", () => {
         problem: "links to a private issue tracker. Describe the reason instead of citing the ticket.",
       },
       {
-        pattern: /\bdezignerdrugz\d+\b|\bsrv\d+\.hstgr\.cloud\b|\b(?!example\.)[a-z0-9-]+\.ts\.net\b/gi,
+        pattern: /\b(?:[a-z0-9-]+\.)*dezignerdrugz[a-z0-9-]*\.[a-z]{2,}\b|\bdezignerdrugz\d+\b|\bsrv\d+\.hstgr\.cloud\b|\b(?!example\.)[a-z0-9-]+\.ts\.net\b/gi,
         problem: "names a private machine or tailnet host. Use a generic placeholder such as keypage.example.com.",
       },
       {
