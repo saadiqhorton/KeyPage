@@ -179,6 +179,57 @@ describe("repo consistency", () => {
     );
   });
 
+  it("keeps internal ticket references and private network details out of the repo", () => {
+    const listed = spawnSync("git", ["ls-files", "-z"], { cwd: repoRoot, encoding: "utf8" });
+    if (listed.status !== 0) return;
+
+    // Tracker IDs are a known team key (SAA, DEZ) followed by a number. Matching only
+    // known keys keeps look-alikes such as SHA-256, UTF-8, AES-256, SPDX-2.3 and
+    // recovery-code samples such as ABCDE-12345 out of the results.
+    const rules: { pattern: RegExp; problem: string }[] = [
+      {
+        pattern: /\b(?:SAA|DEZ)-\d+\b/g,
+        problem: "cites an internal ticket. Describe the reason instead of citing the ticket.",
+      },
+      {
+        pattern: /\b(?:linear\.app|atlassian\.net)\b/gi,
+        problem: "links to a private issue tracker. Describe the reason instead of citing the ticket.",
+      },
+      {
+        pattern: /\b(?:[a-z0-9-]+\.)*dezignerdrugz[a-z0-9-]*\.[a-z]{2,}\b|\bdezignerdrugz\d+\b|\bsrv\d+\.hstgr\.cloud\b|\b(?!example\.)[a-z0-9-]+\.ts\.net\b/gi,
+        problem: "names a private machine or tailnet host. Use a generic placeholder such as keypage.example.com.",
+      },
+      {
+        pattern: /\/(?:home|Users)\/(?!runner\/)[A-Za-z0-9._-]+/g,
+        problem: "contains a personal home path. Use ~ or a placeholder path instead.",
+      },
+      {
+        pattern: /\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])(?:\.\d{1,3}){2})\b(?!\.x)/g,
+        problem: "contains a private network address. Use a documentation address (192.0.2.x, 198.51.100.x, 203.0.113.x) unless it is a generic example.",
+      },
+    ];
+    // Generic example addresses already used in docs and tests: the Docker bridge
+    // range and gateway in docs/vps.md, and the example proxy range in .env.example.
+    const examplePrivateIps = new Set(["10.0.0.0", "172.16.0.0", "172.18.0.1"]);
+
+    const problems: string[] = [];
+    for (const file of listed.stdout.split("\0").filter(Boolean)) {
+      const full = path.join(repoRoot, file);
+      if (!fs.existsSync(full)) continue;
+      const buf = fs.readFileSync(full);
+      if (buf.subarray(0, 8000).includes(0)) continue;
+      buf.toString("utf8").split("\n").forEach((line, i) => {
+        for (const rule of rules) {
+          for (const m of line.matchAll(rule.pattern)) {
+            if (examplePrivateIps.has(m[0])) continue;
+            problems.push(file + ":" + (i + 1) + ' "' + m[0] + '" ' + rule.problem);
+          }
+        }
+      });
+    }
+    assert.deepEqual(problems, [], problems.join("\n"));
+  });
+
   describe(".env.example", () => {
     function activeEnv(): Record<string, string> {
       const out: Record<string, string> = {};

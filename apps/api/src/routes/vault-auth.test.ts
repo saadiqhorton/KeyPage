@@ -105,7 +105,7 @@ function insertLegacyVault(db: Database.Database, phc: string): void {
   replaceRecoveryCodes(db, sampleRecoveryCodes(), 1, nowIso);
 }
 
-describe("vault auth routes (SAA-177)", () => {
+describe("vault auth routes", () => {
   let db: Database.Database;
   let app: FastifyInstance;
   let legacyPhc: string;

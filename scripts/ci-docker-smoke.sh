@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Docker/compose smoke assertions for KeyPage CI (SAA-213).
+# Docker/compose smoke assertions for KeyPage CI.
 # Assumes the stack is already up on APP_URL (default http://127.0.0.1:$DEFAULT_LISTEN_PORT).
 #
 # Fails if:

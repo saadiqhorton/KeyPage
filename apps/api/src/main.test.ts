@@ -118,7 +118,7 @@ describe("bootstrapApp", () => {
     }
   });
 
-  it("does not write the setup token to console or stdio (SAA-217)", async () => {
+  it("does not write the setup token to console or stdio", async () => {
     snapshotEnv();
     const dataDir = await makeTempDir();
     process.env.KEYPAGE_DATA_DIR = dataDir;
@@ -143,7 +143,7 @@ describe("bootstrapApp", () => {
     }
   });
 
-  it("warns that HTTPS setup is required when the opt-in flag is on (SAA-223)", async () => {
+  it("warns that HTTPS setup is required when the opt-in flag is on", async () => {
     snapshotEnv();
     const dataDir = await makeTempDir();
     process.env.KEYPAGE_DATA_DIR = dataDir;

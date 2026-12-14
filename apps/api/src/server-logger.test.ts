@@ -90,7 +90,7 @@ async function startVault(setupToken: string) {
   return { app, db };
 }
 
-describe("Fastify logger redact (SAA-222)", () => {
+describe("Fastify logger redact", () => {
   const apps: Array<Awaited<ReturnType<typeof buildServer>>> = [];
   const dbs: Database.Database[] = [];
 

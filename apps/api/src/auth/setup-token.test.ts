@@ -9,7 +9,7 @@ import { SETUP_TOKEN_PATTERN } from "@keypage/shared";
 
 import { openSetupGate, SETUP_TOKEN_FILENAME } from "./setup-token.js";
 
-describe("setup token gate (SAA-174)", () => {
+describe("setup token gate", () => {
   const tempDirs: string[] = [];
 
   afterEach(async () => {

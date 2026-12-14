@@ -26,7 +26,7 @@ function fencedBlockAfter(source: string, heading: RegExp): string | undefined {
   return fromHeading.match(/```bash\n([\s\S]*?)```/)?.[1];
 }
 
-describe("setup-token operator copy (SAA-225)", () => {
+describe("setup-token operator copy", () => {
   it("splits installer vs clone retrieval paths", () => {
     const readme = readRepoFile("README.md");
     const setupScreen = readRepoFile("apps/web/src/screens/SetupScreen.tsx");

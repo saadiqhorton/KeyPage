@@ -23,7 +23,7 @@ export const HKDF_INFO_BACKUP_KEY = "keypage:v1:backup-key";
 export const BACKUP_AAD_PREFIX = "keypage:v1:backup:";
 export const RECOVERY_WRAP_AAD = "keypage:v1:recovery-wrap";
 export const RECOVERY_CODE_LOOKUP_PREFIX = "keypage:v1:recovery-code:";
-/** Prefix for vault_auth.auth_verifier when login uses stored-key proofs (SAA-170). */
+/** Prefix for vault_auth.auth_verifier when login uses stored-key proofs. */
 export const AUTH_VERIFIER_PROOF_V1 = "proof:v1";
 /** base64url of 32 random bytes, as minted by the API's randomToken(). */
 export const SETUP_TOKEN_PATTERN = "^[A-Za-z0-9_-]{43}$";
@@ -102,12 +102,12 @@ export type VaultStatusResponse = {
 };
 
 export type VaultSetupRequest = {
-  /** First-boot proof of host access; minted by the server (SAA-174). */
+  /** First-boot proof of host access; minted by the server. */
   setupToken: string;
   kdf: KdfParams;
-  /** SHA-256(HMAC(authKey)) hex — authKey never sent (SAA-170). */
+  /** SHA-256(HMAC(authKey)) hex — authKey never sent. */
   authStoredKeyHex: string;
-  /** SHA-256(HMAC(masterKey)) hex — required for recovery reset proofs (SAA-173). */
+  /** SHA-256(HMAC(masterKey)) hex — required for recovery reset proofs. */
   recoveryStoredKeyHex: string;
   recoveryCodes: RecoveryCodeEnvelope[];
 };
@@ -160,7 +160,7 @@ export type RecoveryResetRequest = {
   recoveryTicket: string;
   /** Required when the ticket was minted with a challenge nonce. */
   challengeNonceB64?: string;
-  /** Proof of unwrapped masterKey (SAA-173). Omitted only for pre-proof vaults. */
+  /** Proof of unwrapped masterKey. Omitted only for pre-proof vaults. */
   recoveryClientProofB64?: string;
   kdf: KdfParams;
   authStoredKeyHex: string;
@@ -187,7 +187,7 @@ export type ReencryptedKeyEntry = {
 export type VaultPasswordChangeRequest = {
   challengeId: string;
   nonceB64: string;
-  /** Proof of current authKey via login challenge (SAA-170). */
+  /** Proof of current authKey via login challenge. */
   currentClientProofB64: string;
   kdf: KdfParams;
   authStoredKeyHex: string;

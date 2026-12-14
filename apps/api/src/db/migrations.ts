@@ -128,7 +128,7 @@ CREATE INDEX idx_activity_events_key_entry ON activity_events (key_entry_id);
 `;
 
 const MIGRATION_4_SQL = `
--- SAA-170 / SAA-173: stored-key possession proofs (authKey / masterKey stay off the wire).
+-- Stored-key possession proofs (authKey / masterKey stay off the wire).
 ALTER TABLE vault_auth ADD COLUMN auth_stored_key TEXT;
 ALTER TABLE vault_auth ADD COLUMN recovery_stored_key TEXT;
 
@@ -143,13 +143,13 @@ CREATE TABLE login_challenges (
 `;
 
 const MIGRATION_5_SQL = `
--- SAA-171: isolate key-write challenges from the public login challenge quota.
+-- Isolate key-write challenges from the public login challenge quota.
 ALTER TABLE login_challenges ADD COLUMN purpose TEXT NOT NULL DEFAULT 'login'
   CHECK (purpose IN ('login', 'key-write'));
 `;
 
 const MIGRATION_6_SQL = `
--- SAA-226: persist owner key-list order across dashboard views.
+-- Persist owner key-list order across dashboard views.
 ALTER TABLE key_entries ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0;
 
 UPDATE key_entries SET sort_order = (
