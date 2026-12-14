@@ -428,6 +428,11 @@ trap on_signal INT TERM
 if [[ "${KEYPAGE_BUILD_LOCAL:-}" == "1" ]]; then
   note "KEYPAGE_BUILD_LOCAL=1 — building from this checkout"
   compose -f docker-compose.yml -f docker-compose.build.yml up -d --build keypage
+  # Pin the local image only after it built and started, so a failed build
+  # keeps the previous pin. A plain `docker compose up -d` reads
+  # docker-compose.override.yml, and a digest left there by an earlier
+  # published-image update would silently bring the old version back.
+  write_image_override "keypage:local"
   container_started=1
 else
   if [[ ! "${wanted:-}" =~ ^[0-9a-f]{40}$ ]]; then

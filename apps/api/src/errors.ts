@@ -111,7 +111,7 @@ export class HttpInvalidSetupToken extends HttpError {
 
 export class HttpHttpsRequired extends HttpError {
   constructor(
-    message = "First-boot setup over clear HTTP is disabled. Open KeyPage through Cloudflare Tunnel or a TLS reverse proxy, or unset KEYPAGE_REQUIRE_HTTPS_SETUP.",
+    message = "First-boot setup over clear HTTP is disabled. Open KeyPage through Caddy HTTPS, Tailscale, or another TLS reverse proxy (see docs/vps.md), or unset KEYPAGE_REQUIRE_HTTPS_SETUP.",
   ) {
     super(403, "https_required", message);
   }
