@@ -64,7 +64,7 @@ export async function bootstrapApp(
       );
     } else {
       console.warn(
-        "First-boot setup over plain HTTP exposes the setup POST body (including the setup token) to anyone who can observe this LAN. Prefer Cloudflare Tunnel or a TLS reverse proxy before claiming the vault, or set KEYPAGE_REQUIRE_HTTPS_SETUP=true to reject cleartext claims.",
+        "First-boot setup over plain HTTP exposes the setup POST body (including the setup token) to anyone who can observe this LAN. Prefer Caddy HTTPS or Tailscale (see docs/vps.md) before claiming the vault, or set KEYPAGE_REQUIRE_HTTPS_SETUP=true to reject cleartext claims.",
       );
     }
   }

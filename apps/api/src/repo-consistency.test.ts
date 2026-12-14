@@ -179,6 +179,26 @@ describe("repo consistency", () => {
     );
   });
 
+  it("pins the image in docker-compose.override.yml on every start path", () => {
+    // A plain docker compose up -d reads the override file, so any script that
+    // starts a different image must rewrite it or the old version comes back.
+    const problems: string[] = [];
+    for (const script of ["scripts/install.sh", "scripts/update.sh", "scripts/rollback.sh"]) {
+      const code = withoutShellComments(read(script));
+      if (!/write_image_override\s+"?keypage:local"?/.test(code)) {
+        problems.push(script + ": the KEYPAGE_BUILD_LOCAL path must call write_image_override keypage:local.");
+      }
+      if (!/write_image_override\s+"?\$\{?(candidate_digest|image_digest|image_ref)\}?"?/.test(code)) {
+        problems.push(script + ": the published-image path must call write_image_override with the image digest.");
+      }
+      const helper = code.match(/write_image_override\(\)\s*\{[\s\S]*?\n\}/)?.[0] ?? "";
+      if (!helper.includes("docker-compose.override.yml")) {
+        problems.push(script + ": write_image_override must write docker-compose.override.yml.");
+      }
+    }
+    assert.deepEqual(problems, [], problems.join("\n"));
+  });
+
   it("keeps internal ticket references and private network details out of the repo", () => {
     const listed = spawnSync("git", ["ls-files", "-z"], { cwd: repoRoot, encoding: "utf8" });
     if (listed.status !== 0) return;

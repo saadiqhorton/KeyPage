@@ -93,7 +93,8 @@ start_revision() {
     # old compose image name and the new explicit local image name so either
     # revision can start without pulling from the registry.
     docker build -t keypage:local -t keypage . || return 1
-    KEYPAGE_IMAGE=keypage:local compose up -d --no-build keypage
+    write_image_override keypage:local
+    compose up -d --no-build keypage
   else
     write_image_override "$image_ref"
     compose up -d --no-build --pull never keypage
