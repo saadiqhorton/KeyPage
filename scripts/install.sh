@@ -299,10 +299,10 @@ stage "Download and start container"
 STARTED_BY_INSTALLER=1
 if [[ "${KEYPAGE_BUILD_LOCAL:-}" == "1" ]]; then
   note "KEYPAGE_BUILD_LOCAL=1 — building from this checkout"
+  compose -f docker-compose.yml -f docker-compose.build.yml up -d --build keypage
   # Replace any pinned registry digest from an earlier install so a plain
   # `docker compose up -d` keeps running this local build.
   write_image_override "keypage:local"
-  compose -f docker-compose.yml -f docker-compose.build.yml up -d --build keypage
 elif [[ "${EXISTING_INSTALL}" == "1" ]]; then
   # update.sh owns git here: it refreshes tracked source files with vault paths
   # excluded, and fails closed if it cannot. Only a checkout this run verified
