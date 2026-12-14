@@ -34,8 +34,6 @@ COPY --from=deploy /out/api/dist /app/dist
 COPY --from=build /app/apps/web/dist /app/apps/web/dist
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod 755 /usr/local/bin/docker-entrypoint.sh && mkdir -p /app/data && chown node:node /app/data
-# PORT/HOST defaults match DEFAULT_LISTEN_PORT / DEFAULT_LISTEN_HOST
-# in packages/shared/src/app.ts
 ENV KEYPAGE_DATA_DIR=/app/data \
     KEYPAGE_WEB_DIR=/app/apps/web/dist \
     KEYPAGE_VERSION=${KEYPAGE_VERSION} \
