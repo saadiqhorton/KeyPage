@@ -118,7 +118,7 @@ async function buildTestApp(
   return app;
 }
 
-describe("vault setup route (SAA-174)", () => {
+describe("vault setup route", () => {
   let db: Database.Database;
   let app: FastifyInstance;
   let gateBundle: ReturnType<typeof createSetupGate>;
@@ -189,7 +189,7 @@ describe("vault setup route (SAA-174)", () => {
   });
 });
 
-describe("vault setup HTTPS guard (SAA-223)", () => {
+describe("vault setup HTTPS guard", () => {
   let db: Database.Database;
   let app: FastifyInstance;
   let gateBundle: ReturnType<typeof createSetupGate>;

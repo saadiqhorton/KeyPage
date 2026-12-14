@@ -98,5 +98,5 @@ describe("custom service badge in every view", () => {
 
   // The delete modal view passes displayName through as well, but it renders
   // via createPortal, which the server renderer does not support; that call
-  // site is covered by source review in the DEZ-37 verification instead.
+  // site is covered by source review instead.
 });

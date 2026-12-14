@@ -28,11 +28,11 @@ import {
  * which silently mislabels ciphertext from a client whose key is stale. The
  * session cookie cannot stand in for this: it is per-origin and shared by every
  * browser tab, while the AES key is per-tab in-memory state, so a tab that
- * missed a rotation still presents a perfectly valid session (SAA-134).
+ * missed a rotation still presents a perfectly valid session.
  *
  * Key entry create/import/update/delete routes gate mutations with
  * route-layer key-possession proof (`requireKeyWriteProof`) before repo writes.
- * This check remains an integrity guard against a stale client (SAA-134), not
+ * This check remains an integrity guard against a stale client, not
  * that proof — it rejects ciphertext stamped with a key version that cannot
  * decrypt it.
  */

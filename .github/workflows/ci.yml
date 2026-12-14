@@ -1,4 +1,4 @@
-# KeyPage CI (SAA-213)
+# KeyPage CI
 # Runs alongside .github/workflows/sonarqube.yml — do not replace that scan.
 name: CI
 

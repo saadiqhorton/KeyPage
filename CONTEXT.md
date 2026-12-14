@@ -25,7 +25,7 @@ Self-hosted, single-user API key vault. Each deployment serves one person; the c
 - Changing the Master Password revokes other sessions server-side.
 - All four recovery-code mint paths (setup, recovery, password change, regeneration) park the new codes in VaultProvider wizard state, and every route redirects to `/recovery-codes` until the user acknowledges them, so a lock, back navigation, or remount cannot drop the only copy.
 - Clipboard copy needs a secure context (HTTPS or localhost). On LAN HTTP, Copy fails closed and never puts plaintext in the DOM.
-- First-boot claim requires a server-minted token written to `<dataDir>/setup-token` (`0600`) and deleted after setup. Keep the plaintext token out of stdout and logs, and do not add a setup-token probe endpoint (SAA-174, SAA-217).
+- First-boot claim requires a server-minted token written to `<dataDir>/setup-token` (`0600`) and deleted after setup. Keep the plaintext token out of stdout and logs, and do not add a setup-token probe endpoint.
 - With `KEYPAGE_REQUIRE_HTTPS_SETUP=true` (default), Fastify must see HTTPS for `POST /setup`. It honors `X-Forwarded-Proto` only from peers in `KEYPAGE_TRUSTED_PROXIES`. The emergency `KEYPAGE_ALLOW_INSECURE_LOCAL_SETUP=true` requires a direct loopback TCP peer; a request to Docker's published port can appear to come from the bridge gateway, even from the server itself.
 - Keep port `9090` off the public internet when a proxy fronts KeyPage; see [Run KeyPage on a VPS](docs/vps.md). KeyPage serves plain HTTP; TLS belongs to the front end.
 

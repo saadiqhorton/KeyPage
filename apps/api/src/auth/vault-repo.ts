@@ -198,7 +198,7 @@ export function claimRecoveryCode(
 }
 
 /**
- * Cancel / abandon an open recovery ticket (SAA-172). Idempotent for already
+ * Cancel / abandon an open recovery ticket. Idempotent for already
  * consumed or unknown tickets — returns whether a live ticket was revoked.
  */
 export function cancelRecoveryTicket(
@@ -483,7 +483,7 @@ function assertEntriesMatchVault(
  * Two orderings here are load-bearing:
  *  - sessions are revoked before any ciphertext moves, so an in-flight write
  *    re-checks and fails instead of storing old-key material under the new
- *    key_version (SAA-133/SAA-134);
+ *    key_version;
  *  - the recovery ticket is consumed before the recovery codes are replaced,
  *    because replacing them cascade-deletes the ticket row.
  */
@@ -642,7 +642,7 @@ export type RegenerateRecoveryCodesInput = {
  * a concurrent password change or recovery reset can commit a rotation in that
  * gap. Persisting the envelopes anyway would store codes that unwrap the
  * *previous* master key while claiming the current version, which turns every
- * Key Entry undecryptable the next time recovery is used (SAA-134).
+ * Key Entry undecryptable the next time recovery is used.
  */
 export function regenerateRecoveryCodes(
   db: Database.Database,

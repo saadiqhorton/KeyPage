@@ -4,7 +4,7 @@ Self-hosted, single-user API key vault.
 
 ## Status
 
-**v1** — full self-hosting surface shipped ([SAA-113](https://linear.app/saadiqhorton/issue/SAA-113/spec-keypage-v1-self-hosted-api-key-vault)):
+**v1** — full self-hosting surface shipped:
 
 - Vault setup, unlock, recovery, and session lock
 - Key Entry CRUD (add, edit, delete with confirmation)
